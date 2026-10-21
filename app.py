@@ -144,98 +144,37 @@ def load_pegawai_access():
 df_peg_access = load_pegawai_access()
 
 # ---------------------------------------------------------
-# SESSION STATE INITIALIZATION
+# SESSION STATE INITIALIZATION (MODE PORTOFOLIO / BYPASS LOGIN)
 # ---------------------------------------------------------
 if 'logged_in' not in st.session_state:
-    st.session_state.logged_in = False
-if 'user_info' not in st.session_state:
-    st.session_state.user_info = None
+    st.session_state.logged_in = True
+
+if 'user_info' not in st.session_state or st.session_state.user_info is None:
+    st.session_state.user_info = {
+        'nama_peg': 'Pengunjung Portofolio',
+        'titel': 'ADMIN WILAYAH',
+        'lokasi_belajar': 'Semua',
+        'area': 'Megapolitan Selatan',
+        'idpeg': 'guest'
+    }
+
 if 'show_welcome_toast' not in st.session_state:
-    st.session_state.show_welcome_toast = False
+    st.session_state.show_welcome_toast = True
+
 if 'custom_passwords' not in st.session_state:
     st.session_state.custom_passwords = {}
-
-# ---------------------------------------------------------
-# DIALOG KONFIRMASI RESET PASSWORD
-# ---------------------------------------------------------
-@st.dialog("Konfirmasi Reset Password")
-def confirm_reset_password_dialog(new_password):
-    st.write("⚠️ **Apakah Anda yakin ingin mereset password?**")
-    st.write("Password lama Anda akan diperbarui dengan password baru yang diinput.")
-    
-    col_d1, col_d2 = st.columns(2)
-    with col_d1:
-        if st.button("Yakin", type="primary", use_container_width=True):
-            user_id = st.session_state.user_info.get('idpeg')
-            st.session_state.custom_passwords[user_id] = new_password
-            st.success("✅ Password berhasil diperbarui!")
-            time.sleep(1.5)
-            st.rerun()
-    with col_d2:
-        if st.button("Batal", use_container_width=True):
-            st.rerun()
-
-# ---------------------------------------------------------
-# HALAMAN LOGIN UTAMA
-# ---------------------------------------------------------
-if not st.session_state.logged_in:
-    st.markdown("<h2 style='text-align: center;'>🔐 Login Pegawai BKB Nurul Fikri</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='text-align: center; color: gray;'>Evidence-Based Policy Tool - Wilayah Megapolitan Selatan</p>", unsafe_allow_html=True)
-    
-    c_log1, c_log2, c_log3 = st.columns([1, 1.8, 1])
-    with c_log2:
-        with st.form("form_login"):
-            input_idpeg = st.text_input("ID Pegawai (idpeg):", placeholder="Masukkan ID Pegawai Anda")
-            input_password = st.text_input("Password:", type="password", placeholder="Masukkan Password Anda")
-            btn_login = st.form_submit_button("Submit Login", type="primary", use_container_width=True)
-            
-            if btn_login:
-                clean_id = input_idpeg.strip()
-                
-                if not df_peg_access.empty:
-                    user_match = df_peg_access[df_peg_access['idpeg_str'] == clean_id]
-                    if not user_match.empty:
-                        excel_pass = user_match.iloc[0].get('password_str', '12345678')
-                        valid_pass = st.session_state.custom_passwords.get(clean_id, excel_pass)
-                        
-                        if input_password == valid_pass:
-                            user_data = user_match.iloc[0].to_dict()
-                            st.session_state.logged_in = True
-                            st.session_state.user_info = user_data
-                            st.session_state.show_welcome_toast = True
-                            st.rerun()
-                        else:
-                            st.error("❌ Password yang Anda masukkan salah!")
-                    else:
-                        st.error("❌ ID Pegawai tidak terdaftar!")
-                else:
-                    admin_pass = st.session_state.custom_passwords.get("admin", "12345678")
-                    if clean_id == "admin" and input_password == admin_pass:
-                        st.session_state.logged_in = True
-                        st.session_state.user_info = {
-                            'nama_peg': 'Admin Sistem',
-                            'titel': 'ADMIN WILAYAH',
-                            'lokasi_belajar': 'Semua',
-                            'area': 'Megapolitan Selatan',
-                            'idpeg': 'admin'
-                        }
-                        st.session_state.show_welcome_toast = True
-                        st.rerun()
-                    else:
-                        st.error("❌ Data pegawai tidak ditemukan (Excel / Secrets).")
-    st.stop()
 
 # ---------------------------------------------------------
 # LOGIKA POP-UP WELCOME (3 DETIK)
 # ---------------------------------------------------------
 user = st.session_state.user_info
-nama_peg = user.get('nama_peg', 'Pegawai')
-titel_peg = str(user.get('titel', '')).upper()
-area_peg = str(user.get('area', ''))
-lb_peg_raw = str(user.get('lokasi_belajar', ''))
+nama_peg = user.get('nama_peg', 'Pengunjung')
+titel_peg = str(user.get('titel', 'ADMIN WILAYAH')).upper()
+area_peg = str(user.get('area', 'Megapolitan Selatan'))
+lb_peg_raw = str(user.get('lokasi_belajar', 'Semua'))
 
 if st.session_state.show_welcome_toast:
-    welcome_msg = f"Ahlan wa sahlan wa marhaban Kak {nama_peg}, selamat datang di Nurul Fikri Evidence-Based Policy Tool"
+    welcome_msg = f"Selamat datang di Nurul Fikri Evidence-Based Policy Tool (Portofolio Interactive Demo)"
     toast_box = st.empty()
     toast_box.success(f"🎉 **{welcome_msg}**")
     time.sleep(3)
@@ -243,37 +182,22 @@ if st.session_state.show_welcome_toast:
     st.session_state.show_welcome_toast = False
 
 # ---------------------------------------------------------
-# MODUL RESET PASSWORD & USER INFO
+# HEADER USER INFO
 # ---------------------------------------------------------
 col_top_left, col_top_right = st.columns([1.5, 3])
 with col_top_left:
-    with st.popover("🔑 Reset Password Pegawai"):
-        st.subheader("⚙️ Reset Password")
-        st.caption("Batas maksimal 25 karakter (kombinasi huruf, angka, & simbol).")
-        new_pass_input = st.text_input("Password Baru:", type="password", key="reset_new_pass")
-        
-        if st.button("Submit Reset", type="primary", use_container_width=True):
-            if not new_pass_input:
-                st.warning("⚠️ Password baru tidak boleh kosong.")
-            elif len(new_pass_input) > 25:
-                st.error("❌ Panjang password melebihi batas maksimal (Maks. 25 Karakter).")
-            else:
-                confirm_reset_password_dialog(new_pass_input)
+    st.caption("🌐 **Mode Showcase Portofolio Public**")
 
 with col_top_right:
-    st.write(f"👤 **Login sebagai:** {nama_peg} ({titel_peg}) | **Area:** {area_peg}")
-    if st.button("Logout", key="btn_logout"):
-        st.session_state.logged_in = False
-        st.session_state.user_info = None
-        st.rerun()
+    st.write(f"👤 **Akses Publik:** {nama_peg} ({titel_peg}) | **Area:** {area_peg}")
 
 st.divider()
 
 # ---------------------------------------------------------
-# SIDEBAR FILE UPLOADER (SUPORT UNTUK LOKAL & STREAMLIT CLOUD)
+# SIDEBAR FILE UPLOADER
 # ---------------------------------------------------------
 st.sidebar.header("📁 Upload Data Excel Cabang")
-st.sidebar.caption("Jika dijalankan di Streamlit Cloud, silakan unggah file Excel operasional cabang Anda di sini:")
+st.sidebar.caption("Gunakan uploader di bawah jika ingin menguji data kustom Anda sendiri:")
 
 uploaded_trx = st.sidebar.file_uploader("Upload File Transaksi (.xlsx)", type=["xlsx"], accept_multiple_files=True)
 uploaded_siswa = st.sidebar.file_uploader("Upload File Data Siswa (.xlsx)", type=["xlsx"], accept_multiple_files=True)
@@ -314,7 +238,7 @@ def ask_gemini_ai(api_key, prompt_text, max_retries=3):
     if not api_key:
         return "⚠️ **API Key tidak boleh kosong.**"
     clean_key = str(api_key).strip().strip("'").strip('"').strip()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key={clean_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={clean_key}"
     headers = {'Content-Type': 'application/json'}
     payload = {"contents": [{"parts": [{"text": prompt_text}]}]}
     for attempt in range(max_retries):
@@ -376,10 +300,7 @@ def format_markdown_to_html(md_text):
     
     text = md_text.replace("\r\n", "\n").replace("<br>", "\n")
     
-    # Otomatis pisahkan MEMORANDUM EKSEKUTIF dari Kepada: jika terikat dalam 1 baris
     text = re.sub(r'(MEMORANDUM EKSEKUTIF)\s*(Kepada:)', r'\1\n\n\2', text, flags=re.IGNORECASE)
-    
-    # Bersihkan tanda asteris cacat/tercecer seperti **Kepada:* atau * *Mekanisme:*
     text = re.sub(r'\*\s*\*(.*?):\*', r'<strong>\1:</strong>', text)
     text = re.sub(r'\*\*(.*?):\*', r'<strong>\1:</strong>', text)
     text = re.sub(r'\*\*(.*?)\*\*', r'<strong>\1</strong>', text)
@@ -398,7 +319,6 @@ def format_markdown_to_html(md_text):
                 in_list = False
             continue
         
-        # Penanganan khusus Judul MEMORANDUM EKSEKUTIF di tengah dengan jarak 1 spasi di bawahnya
         if 'MEMORANDUM EKSEKUTIF' in line_str.upper() and len(line_str) < 35:
             if in_list:
                 html_lines.append('</ul>')
@@ -443,7 +363,6 @@ def format_markdown_to_html(md_text):
             html_lines.append(f'<p style="margin-top:10px; margin-bottom:4px; font-size:12pt; text-align: justify; page-break-inside: avoid;">{line_str}</p>')
             
         else:
-            # Penanganan Header Metadata Memo (Kepada, Dari, Tanggal, Subjek)
             if any(line_str.startswith(hdr) for hdr in ['Kepada:', 'Dari:', 'Tanggal:', 'Subjek:']):
                 if in_list:
                     html_lines.append('</ul>')
@@ -555,9 +474,9 @@ if not df_diskon_combined.empty:
 df_diskon_raw = df_diskon_combined.copy()
 
 # ---------------------------------------------------------
-# HAK AKSES DAN FILTERING BERTINGKAT (ROLE-BASED FILTER)
+# HAK AKSES DAN FILTERING BERTINGKAT
 # ---------------------------------------------------------
-st.markdown(f"<div class='greeting-title'>Assalamu'alaikum Kak {nama_peg}</div>", unsafe_allow_html=True)
+st.markdown(f"<div class='greeting-title'>Ahlan wa Sahlan, Pengunjung Portofolio</div>", unsafe_allow_html=True)
 
 all_lb_set = set()
 for df_temp in [df_trx_raw, df_siswa_raw, df_diskon_raw]:
@@ -567,34 +486,7 @@ for df_temp in [df_trx_raw, df_siswa_raw, df_diskon_raw]:
 user_lbs_raw = [x.strip() for x in lb_peg_raw.split(',') if x.strip()]
 user_lbs = [LOCATION_MAP.get(x, x) for x in user_lbs_raw]
 
-allowed_lb_options = []
-
-if titel_peg in ["SRO", "JRO", "ZT PLUS"]:
-    if len(user_lbs) > 1:
-        label_gabungan = f"Gabungan Lokasi Bertugas ({' & '.join(sorted(user_lbs))})"
-        allowed_lb_options = [label_gabungan] + sorted(user_lbs)
-    elif len(user_lbs) == 1:
-        allowed_lb_options = sorted(user_lbs)
-    else:
-        allowed_lb_options = sorted(list(all_lb_set))
-elif titel_peg == "MANAJER AREA":
-    if not df_peg_access.empty and 'area' in df_peg_access.columns:
-        area_lbs = df_peg_access[df_peg_access['area'].fillna('').astype(str).str.upper() == area_peg.upper()]['lokasi_belajar'].dropna().tolist()
-        parsed_area_lbs = []
-        for alb in area_lbs:
-            for item in str(alb).split(','):
-                item_clean = item.strip()
-                if item_clean:
-                    parsed_area_lbs.append(LOCATION_MAP.get(item_clean, item_clean))
-        parsed_area_lbs = sorted(list(set(parsed_area_lbs)))
-        if len(parsed_area_lbs) > 1:
-            allowed_lb_options = [f"Gabungan Area {area_peg}"] + parsed_area_lbs
-        else:
-            allowed_lb_options = parsed_area_lbs
-    else:
-        allowed_lb_options = ["Semua Cabang / Lokasi"] + sorted(list(all_lb_set))
-else:
-    allowed_lb_options = ["Semua Cabang / Lokasi", "Dashboard Gabungan Lokasi per Area"] + sorted(list(all_lb_set))
+allowed_lb_options = ["Semua Cabang / Lokasi", "Dashboard Gabungan Lokasi per Area"] + sorted(list(all_lb_set))
 
 all_ta_set = set()
 for df_temp in [df_trx_raw, df_siswa_raw, df_diskon_raw]:
