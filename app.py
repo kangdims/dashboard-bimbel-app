@@ -6,8 +6,6 @@ import glob
 from google import genai
 from google.genai import errors
 import time
-import base64
-import html
 import re
 from datetime import datetime
 
@@ -233,7 +231,7 @@ def extract_diskon_juara_from_catatan(catatan_val):
         return 'Diskon Juara / PSJ'
     return None
 
-# Pilihan model: "gemini-helium" (default), "gemini-3.8-flash", atau "gemini-3.5-flash-lite"
+# Pilihan model: "gemini-helium" (default), "gemini-3.8-flash", atau "gemini-3.6-flash"
 GEMINI_MODEL = "gemini-helium"
 
 def ask_gemini_ai(api_key, prompt_text, model=GEMINI_MODEL, max_retries=3):
@@ -1101,127 +1099,126 @@ Subjek: Laporan Analisis Kinerja Operasional & Keuangan: {lb_info}
             st.markdown("### 📝 Hasil Laporan Analisis Eksekutif AI:")
             st.markdown(st.session_state.ai_report_text)
             if not st.session_state.ai_report_text.startswith("⚠️"):
-                # ... kode pdf_component_code & components.html(...) tetap di sini ...
             
-            # Formatting HTML Inner (Format Calibri 12pt, Justify, Tanpa Asteris)
-            report_inner_html = format_markdown_to_html(st.session_state.ai_report_text)
-            clean_lb_filename = str(selected_lb).replace(" ", "_").replace("/", "_")
-            pdf_filename = f"Memorandum_Eksekutif_{clean_lb_filename}_{datetime.now().strftime('%Y%m%d')}.pdf"
-            
-            # Komponen PDF A4 (Margin 1 cm, Text Justify, No Page-Break Clipping)
-            pdf_component_code = f"""
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-                <style>
-                    @page {{
-                        size: A4;
-                        margin: 10mm;
-                    }}
-                    .btn-pdf {{
-                        background: linear-gradient(135deg, #FF4B4B 0%, #FF2B2B 100%);
-                        color: #FFFFFF;
-                        font-weight: 700;
-                        font-size: 1rem;
-                        padding: 12px 28px;
-                        border: none;
-                        border-radius: 10px;
-                        cursor: pointer;
-                        width: 100%;
-                        box-shadow: 0 4px 15px rgba(255, 75, 75, 0.35);
-                        font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
-                        transition: all 0.3s ease;
-                    }}
-                    .btn-pdf:hover {{
-                        opacity: 0.9;
-                        transform: translateY(-1px);
-                    }}
-                    #report-content {{
-                        font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
-                        font-size: 12pt;
-                        line-height: 1.5;
-                        color: #111111;
-                        padding: 0;
-                        background: #FFFFFF;
-                        box-sizing: border-box;
-                        text-align: justify;
-                    }}
-                    .header-banner {{
-                        border-bottom: 2px solid #003366;
-                        padding-bottom: 6px;
-                        margin-bottom: 14px;
-                    }}
-                    .header-banner h1 {{
-                        color: #003366;
-                        font-size: 16pt;
-                        margin: 0;
-                        font-weight: bold;
-                        text-transform: uppercase;
-                    }}
-                    .header-banner p {{
-                        margin: 2px 0 0 0;
-                        color: #555555;
-                        font-size: 10pt;
-                    }}
-                    strong {{
-                        font-weight: bold;
-                        color: #000000;
-                    }}
-                    p, li, h1, h2, h3, div {{
-                        page-break-inside: avoid !important;
-                        break-inside: avoid !important;
-                    }}
-                    h1, h2, h3 {{
-                        page-break-after: avoid !important;
-                        break-after: avoid !important;
-                    }}
-                </style>
-            </head>
-            <body style="margin:0; padding:0; background:transparent;">
-                <button class="btn-pdf" onclick="downloadPDF()">📄 Download Laporan Eksekutif (.PDF)</button>
+                # Formatting HTML Inner (Format Calibri 12pt, Justify, Tanpa Asteris)
+                report_inner_html = format_markdown_to_html(st.session_state.ai_report_text)
+                clean_lb_filename = str(selected_lb).replace(" ", "_").replace("/", "_")
+                pdf_filename = f"Memorandum_Eksekutif_{clean_lb_filename}_{datetime.now().strftime('%Y%m%d')}.pdf"
+                
+                # Komponen PDF A4 (Margin 1 cm, Text Justify, No Page-Break Clipping)
+                pdf_component_code = f"""
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+                    <style>
+                        @page {{
+                            size: A4;
+                            margin: 10mm;
+                        }}
+                        .btn-pdf {{
+                            background: linear-gradient(135deg, #FF4B4B 0%, #FF2B2B 100%);
+                            color: #FFFFFF;
+                            font-weight: 700;
+                            font-size: 1rem;
+                            padding: 12px 28px;
+                            border: none;
+                            border-radius: 10px;
+                            cursor: pointer;
+                            width: 100%;
+                            box-shadow: 0 4px 15px rgba(255, 75, 75, 0.35);
+                            font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+                            transition: all 0.3s ease;
+                        }}
+                        .btn-pdf:hover {{
+                            opacity: 0.9;
+                            transform: translateY(-1px);
+                        }}
+                        #report-content {{
+                            font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+                            font-size: 12pt;
+                            line-height: 1.5;
+                            color: #111111;
+                            padding: 0;
+                            background: #FFFFFF;
+                            box-sizing: border-box;
+                            text-align: justify;
+                        }}
+                        .header-banner {{
+                            border-bottom: 2px solid #003366;
+                            padding-bottom: 6px;
+                            margin-bottom: 14px;
+                        }}
+                        .header-banner h1 {{
+                            color: #003366;
+                            font-size: 16pt;
+                            margin: 0;
+                            font-weight: bold;
+                            text-transform: uppercase;
+                        }}
+                        .header-banner p {{
+                            margin: 2px 0 0 0;
+                            color: #555555;
+                            font-size: 10pt;
+                        }}
+                        strong {{
+                            font-weight: bold;
+                            color: #000000;
+                        }}
+                        p, li, h1, h2, h3, div {{
+                            page-break-inside: avoid !important;
+                            break-inside: avoid !important;
+                        }}
+                        h1, h2, h3 {{
+                            page-break-after: avoid !important;
+                            break-after: avoid !important;
+                        }}
+                    </style>
+                </head>
+                <body style="margin:0; padding:0; background:transparent;">
+                    <button class="btn-pdf" onclick="downloadPDF()">📄 Download Laporan Eksekutif (.PDF)</button>
 
-                <div id="pdf-wrapper" style="display:none;">
-                    <div id="report-content">
-                        <div class="header-banner">
-                            <h1>BKB NURUL FIKRI</h1>
-                            <p>Evidence-Based Policy Tool — Wilayah Megapolitan Selatan</p>
+                    <div id="pdf-wrapper" style="display:none;">
+                        <div id="report-content">
+                            <div class="header-banner">
+                                <h1>BKB NURUL FIKRI</h1>
+                                <p>Evidence-Based Policy Tool — Wilayah Megapolitan Selatan</p>
+                            </div>
+                            <div>{report_inner_html}</div>
                         </div>
-                        <div>{report_inner_html}</div>
                     </div>
-                </div>
 
-                <script>
-                    function downloadPDF() {{
-                        const element = document.getElementById('report-content');
-                        const wrapper = document.getElementById('pdf-wrapper');
-                        
-                        wrapper.style.display = 'block';
-                        wrapper.style.position = 'absolute';
-                        wrapper.style.left = '-9999px';
-                        wrapper.style.width = '190mm';
+                    <script>
+                        function downloadPDF() {{
+                            const element = document.getElementById('report-content');
+                            const wrapper = document.getElementById('pdf-wrapper');
+                            
+                            wrapper.style.display = 'block';
+                            wrapper.style.position = 'absolute';
+                            wrapper.style.left = '-9999px';
+                            wrapper.style.width = '190mm';
 
-                        const opt = {{
-                            margin:       [10, 10, 10, 10],
-                            filename:     '{pdf_filename}',
-                            image:        {{ type: 'jpeg', quality: 0.98 }},
-                            html2canvas:  {{ scale: 2, useCORS: true, logging: false }},
-                            jsPDF:        {{ unit: 'mm', format: 'a4', orientation: 'portrait' }},
-                            pagebreak:    {{ mode: ['avoid-all', 'css', 'legacy'] }}
-                        }};
+                            const opt = {{
+                                margin:       [10, 10, 10, 10],
+                                filename:     '{pdf_filename}',
+                                image:        {{ type: 'jpeg', quality: 0.98 }},
+                                html2canvas:  {{ scale: 2, useCORS: true, logging: false }},
+                                jsPDF:        {{ unit: 'mm', format: 'a4', orientation: 'portrait' }},
+                                pagebreak:    {{ mode: ['avoid-all', 'css', 'legacy'] }}
+                            }};
 
-                        html2pdf().set(opt).from(element).save().then(() => {{
-                            wrapper.style.display = 'none';
-                        }}).catch(err => {{
-                            console.error(err);
-                            wrapper.style.display = 'none';
-                        }});
-                    }}
-                </script>
-            </body>
-            </html>
-            """
-            components.html(pdf_component_code, height=65)
+                            html2pdf().set(opt).from(element).save().then(() => {{
+                                wrapper.style.display = 'none';
+                            }}).catch(err => {{
+                                console.error(err);
+                                wrapper.style.display = 'none';
+                            }});
+                        }}
+                    </script>
+                </body>
+                </html>
+                """
+                components.html(pdf_component_code, height=65)
 
         st.divider()
 
