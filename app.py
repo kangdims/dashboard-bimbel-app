@@ -3,9 +3,8 @@ import streamlit.components.v1 as components
 import pandas as pd
 import plotly.express as px
 import glob
-import json
-import urllib.request
-import urllib.error
+from google import genai
+from google.genai import errors
 import time
 import base64
 import html
@@ -234,30 +233,41 @@ def extract_diskon_juara_from_catatan(catatan_val):
         return 'Diskon Juara / PSJ'
     return None
 
-def ask_gemini_ai(api_key, prompt_text, max_retries=3):
+# Pilihan model: "gemini-helium" (default), "gemini-3.8-flash", atau "gemini-3.5-flash-lite"
+GEMINI_MODEL = "gemini-helium"
+
+def ask_gemini_ai(api_key, prompt_text, model=GEMINI_MODEL, max_retries=3):
     if not api_key:
         return "⚠️ **API Key tidak boleh kosong.**"
+
     clean_key = str(api_key).strip().strip("'").strip('"').strip()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={clean_key}"
-    headers = {'Content-Type': 'application/json'}
-    payload = {"contents": [{"parts": [{"text": prompt_text}]}]}
+    try:
+        client = genai.Client(api_key=clean_key)
+    except Exception as e:
+        return f"⚠️ **Gagal menginisialisasi Gemini Client:** {str(e)}"
+
     for attempt in range(max_retries):
         try:
-            data_json = json.dumps(payload).encode('utf-8')
-            req = urllib.request.Request(url, data_json, headers=headers)
-            with urllib.request.urlopen(req) as response:
-                res_data = json.loads(response.read().decode('utf-8'))
-                return res_data['candidates'][0]['content']['parts'][0]['text']
-        except urllib.error.HTTPError as e:
-            if e.code == 503 and attempt < max_retries - 1:
+            interaction = client.interactions.create(
+                model=model,
+                input=prompt_text
+            )
+            outputs = getattr(interaction, "outputs", None) or []
+            text_parts = [
+                item.text
+                for item in outputs
+                if getattr(item, "type", None) == "text" and getattr(item, "text", None)
+            ]
+            if text_parts:
+                return "\n".join(text_parts)
+            return "⚠️ **Respons model kosong atau tidak berisi teks.**"
+        except errors.APIError as e:
+            status_code = getattr(e, "code", None)
+            if status_code == 503 and attempt < max_retries - 1:
                 time.sleep(2)
                 continue
-            try:
-                raw_err = e.read().decode('utf-8')
-                err_json = json.loads(raw_err)
-                return f"⚠️ **Respon Server Google (HTTP {e.code}):** {err_json.get('error', {}).get('message', raw_err)}"
-            except Exception:
-                return f"⚠️ **Gagal terhubung:** HTTP Error {e.code}"
+            err_msg = getattr(e, "message", str(e))
+            return f"⚠️ **Respon Server Google (HTTP {status_code}):** {err_msg}"
         except Exception as e:
             return f"⚠️ **Gagal terhubung ke Gemini AI API:** {str(e)}"
 
