@@ -248,19 +248,14 @@ def ask_gemini_ai(api_key, prompt_text, model=GEMINI_MODEL, max_retries=3):
 
     for attempt in range(max_retries):
         try:
-            interaction = client.interactions.create(
+            response = client.models.generate_content(
                 model=model,
-                input=prompt_text
+                contents=prompt_text,
             )
-            outputs = getattr(interaction, "outputs", None) or []
-            text_parts = [
-                item.text
-                for item in outputs
-                if getattr(item, "type", None) == "text" and getattr(item, "text", None)
-            ]
-            if text_parts:
-                return "\n".join(text_parts)
-            return "⚠️ **Respons model kosong atau tidak berisi teks.**"
+            if getattr(response, "text", None):
+                return response.text.strip()
+
+            return f"⚠️ **Respons model kosong.** (model={model}, raw={str(response)[:300]})"
         except errors.APIError as e:
             status_code = getattr(e, "code", None)
             if status_code == 503 and attempt < max_retries - 1:
@@ -1056,7 +1051,7 @@ with tab7:
 
         data_context = "\n- ".join([""] + ctx_lines)
 
-        if st.button("✨ Hasikan Laporan & Rekomendasi Eksekutif dengan AI", type="primary", use_container_width=True):
+        if st.button("✨ Hasilkan Laporan & Rekomendasi Eksekutif dengan AI", type="primary", use_container_width=True):
             if not user_gemini_key:
                 st.error("⚠️ API Key tidak ditemukan. Silakan tambahkan `GEMINI_API_KEY` pada Streamlit Secrets.")
             else:
@@ -1105,6 +1100,8 @@ Subjek: Laporan Analisis Kinerja Operasional & Keuangan: {lb_info}
         if 'ai_report_text' in st.session_state and st.session_state.ai_report_text:
             st.markdown("### 📝 Hasil Laporan Analisis Eksekutif AI:")
             st.markdown(st.session_state.ai_report_text)
+            if not st.session_state.ai_report_text.startswith("⚠️"):
+                # ... kode pdf_component_code & components.html(...) tetap di sini ...
             
             # Formatting HTML Inner (Format Calibri 12pt, Justify, Tanpa Asteris)
             report_inner_html = format_markdown_to_html(st.session_state.ai_report_text)
